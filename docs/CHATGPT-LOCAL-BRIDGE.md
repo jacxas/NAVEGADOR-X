@@ -121,6 +121,26 @@ The UI must provide:
 - a recent activity log;
 - an immediate stop/revoke action.
 
+## 9.1 Phase 1 implementation status (branch)
+
+The first in-app broker foundation is now present on `feature/game-center-foundation`:
+
+- `electron/local-bridge.ts` contains workspace path and filename policy helpers.
+- `electron/main.ts` owns the opt-in broker, in-memory workspace grants, native folder picker, bounded directory listing, per-file native read confirmation, and a 100-entry in-memory activity ring.
+- `electron/preload.ts` exposes only typed `localBridge` methods.
+- `src/types/desktop.d.ts` defines the renderer contract.
+- `src/components/LocalBridgePanel.tsx` adds the Settings UI; `navegador://ajustes` opens it.
+- `electron/local-bridge.test.ts` covers path traversal, path containment, sensitive filename filtering, and listing bounds; Vitest includes Electron policy tests.
+
+Current limits are deliberate:
+
+- The broker is **not** a loopback service and is **not** reachable by remote pages.
+- It is **not** yet a direct ChatGPT connector.
+- Workspace grants exist only in memory and are discarded when the bridge is disabled or the app exits.
+- Only directory listing and confirmed reads of selected text files are implemented. Writes, command execution, screenshots, and tab control are not implemented.
+- Activity history is an in-memory ring (last 100 events), not a durable append-only audit file.
+- The repository changes have not yet been built or tested on the user's Windows machine.
+
 ## 10. Delivery plan
 
 ### Phase 0 — Contract and threat model
@@ -129,7 +149,7 @@ The UI must provide:
 
 ### Phase 1 — In-app local capability broker
 - Add typed request/response contracts.
-- Add capability registry, policy checks, audit events, and pairing UI.
+- Add capability registry, policy checks, in-app activity events, and local permissions UI.
 - Keep the broker inside the Electron main process.
 - Expose only narrow methods through the existing preload bridge.
 - Add unit tests for path containment, URL validation, capability denial, and confirmation flow.
