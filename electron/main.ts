@@ -367,6 +367,12 @@ const downloads = new Map<string, DownloadEntry>();
 let localBridgeEnabled = false;
 const localWorkspaceGrants = new Map<string, WorkspaceGrant>();
 const MAX_WORKSPACE_READ_BYTES = 256 * 1024;
+type LocalBridgeAuditOutcome = 'allowed' | 'denied' | 'cancelled' | 'error';
+const localBridgeAudit: Array<{ at: number; action: string; outcome: LocalBridgeAuditOutcome; target?: string }> = [];
+function recordLocalBridgeAudit(action: string, outcome: LocalBridgeAuditOutcome, target?: string): void {
+  localBridgeAudit.push({ at: Date.now(), action, outcome, ...(target ? { target } : {}) });
+  if (localBridgeAudit.length > 100) localBridgeAudit.shift();
+}
 
 function isTrustedLocalBridgeSender(event: Electron.IpcMainInvokeEvent): boolean {
   if (!mainWindow || mainWindow.isDestroyed() || event.sender.id !== mainWindow.webContents.id) return false;
@@ -990,12 +996,13 @@ function registerProxyAuthHandler(): void {
 function registerIpcHandlers(): void {
   // Local Bridge — solo el renderer principal de la aplicación puede invocarlo.
   ipcMain.handle('local-bridge:status', (event) => {
-    if (!isTrustedLocalBridgeSender(event)) return { enabled: false, workspaces: [], denied: true };
+    if (!isTrustedLocalBridgeSender(event)) return { enabled: false, workspaces: [], activity: [], denied: true };
     return {
       enabled: localBridgeEnabled,
       workspaces: localBridgeEnabled
         ? Array.from(localWorkspaceGrants.values(), ({ id, name }) => ({ id, name }))
         : [],
+      activity: localBridgeAudit.slice(-20).reverse(),
     };
   });
 
@@ -1005,11 +1012,13 @@ function registerIpcHandlers(): void {
     }
     localBridgeEnabled = enabled;
     if (!enabled) localWorkspaceGrants.clear();
+    recordLocalBridgeAudit(enabled ? 'bridge.enable' : 'bridge.disable', 'allowed');
     return { ok: true, enabled: localBridgeEnabled, workspaces: [] };
   });
 
   ipcMain.handle('local-bridge:select-workspace', async (event) => {
     if (!isTrustedLocalBridgeSender(event) || !localBridgeEnabled) {
+      recordLocalBridgeAudit('workspace.select', 'denied');
       return { ok: false, reason: 'El puente local está desactivado.' };
     }
     const result = mainWindow
@@ -1019,7 +1028,10 @@ function registerIpcHandlers(): void {
           properties: ['openDirectory'],
         })
       : { canceled: true, filePaths: [] };
-    if (result.canceled || !result.filePaths[0]) return { ok: false, reason: 'Selección cancelada.' };
+    if (result.canceled || !result.filePaths[0]) {
+      recordLocalBridgeAudit('workspace.select', 'cancelled');
+      return { ok: false, reason: 'Selección cancelada.' };
+    }
     try {
       const rootPath = await fsp.realpath(result.filePaths[0]);
       const stats = await fsp.stat(rootPath);
@@ -1030,6 +1042,7 @@ function registerIpcHandlers(): void {
         rootPath,
       };
       localWorkspaceGrants.set(grant.id, grant);
+      recordLocalBridgeAudit('workspace.grant', 'allowed', grant.name);
       return { ok: true, workspace: { id: grant.id, name: grant.name } };
     } catch (error: any) {
       return { ok: false, reason: error?.message || 'No se pudo autorizar la carpeta.' };
@@ -1040,13 +1053,19 @@ function registerIpcHandlers(): void {
     if (!isTrustedLocalBridgeSender(event) || typeof id !== 'string') {
       return { ok: false, reason: 'Solicitud no autorizada.' };
     }
-    return { ok: localWorkspaceGrants.delete(id) };
+    const grant = localWorkspaceGrants.get(id);
+    const deleted = localWorkspaceGrants.delete(id);
+    recordLocalBridgeAudit('workspace.revoke', deleted ? 'allowed' : 'denied', grant?.name);
+    return { ok: deleted };
   });
 
   ipcMain.handle('local-bridge:list-workspace', async (event, id: unknown, relativePath: unknown = '') => {
     if (!isTrustedLocalBridgeSender(event)) return { ok: false, reason: 'Solicitud no autorizada.' };
     const grant = getWorkspaceGrant(id);
-    if (!grant) return { ok: false, reason: 'Carpeta no autorizada o puente desactivado.' };
+    if (!grant) {
+      recordLocalBridgeAudit('workspace.list', 'denied');
+      return { ok: false, reason: 'Carpeta no autorizada o puente desactivado.' };
+    }
     try {
       const rootPath = await fsp.realpath(grant.rootPath);
       const candidatePath = relativePath === ''
@@ -1071,8 +1090,10 @@ function registerIpcHandlers(): void {
           size,
         };
       }));
+      recordLocalBridgeAudit('workspace.list', 'allowed', relativePath === '' ? grant.name : String(relativePath));
       return { ok: true, workspace: { id: grant.id, name: grant.name }, entries: sanitizeWorkspaceEntries(entries) };
     } catch (error: any) {
+      recordLocalBridgeAudit('workspace.list', 'error', grant.name);
       return { ok: false, reason: error?.message || 'No se pudo listar la carpeta.' };
     }
   });
@@ -1080,9 +1101,13 @@ function registerIpcHandlers(): void {
   ipcMain.handle('local-bridge:read-workspace-file', async (event, id: unknown, relativePath: unknown) => {
     if (!isTrustedLocalBridgeSender(event)) return { ok: false, reason: 'Solicitud no autorizada.' };
     const grant = getWorkspaceGrant(id);
-    if (!grant) return { ok: false, reason: 'Carpeta no autorizada o puente desactivado.' };
+    if (!grant) {
+      recordLocalBridgeAudit('workspace.read', 'denied');
+      return { ok: false, reason: 'Carpeta no autorizada o puente desactivado.' };
+    }
     const candidatePath = resolveWorkspaceRelativePath(grant.rootPath, relativePath);
     if (!candidatePath || !isAllowedWorkspaceTextFile(candidatePath)) {
+      recordLocalBridgeAudit('workspace.read', 'denied', String(relativePath || ''));
       return { ok: false, reason: 'Solo se permiten archivos de texto no sensibles dentro de la carpeta autorizada.' };
     }
     try {
@@ -1104,10 +1129,15 @@ function registerIpcHandlers(): void {
         cancelId: 0,
         noLink: true,
       });
-      if (confirmation.response !== 1) return { ok: false, reason: 'Lectura cancelada por el usuario.' };
+      if (confirmation.response !== 1) {
+        recordLocalBridgeAudit('workspace.read', 'cancelled', relativeDisplayPath);
+        return { ok: false, reason: 'Lectura cancelada por el usuario.' };
+      }
       const content = await fsp.readFile(realPath, 'utf8');
+      recordLocalBridgeAudit('workspace.read', 'allowed', relativeDisplayPath);
       return { ok: true, path: relativeDisplayPath, size: stats.size, content };
     } catch (error: any) {
+      recordLocalBridgeAudit('workspace.read', 'error', String(relativePath || ''));
       return { ok: false, reason: error?.message || 'No se pudo leer el archivo.' };
     }
   });
