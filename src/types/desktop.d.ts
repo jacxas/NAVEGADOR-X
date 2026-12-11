@@ -126,6 +126,7 @@ export interface NavegadorXBridge {
       enabled: boolean;
       denied?: boolean;
       workspaces: Array<{ id: string; name: string }>;
+      activity?: Array<{ at: number; action: string; outcome: 'allowed' | 'denied' | 'cancelled' | 'error'; target?: string }>;
     }>;
     setEnabled: (enabled: boolean) => Promise<{ ok: boolean; enabled?: boolean; reason?: string }>;
     selectWorkspace: () => Promise<{ ok: boolean; workspace?: { id: string; name: string }; reason?: string }>;
