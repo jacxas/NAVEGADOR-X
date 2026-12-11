@@ -33,7 +33,7 @@ export function resolveWorkspaceRelativePath(rootPath: string, relativePath: unk
   }
 
   const segments = relativePath.replace(/\\/g, '/').split('/');
-  if (segments.some((segment) => !segment || BLOCKED_SEGMENTS.has(segment) || segment === '.')) return null;
+  if (segments.some((segment) => !segment || BLOCKED_SEGMENTS.has(segment) || segment === '.' || segment.includes(':') || /[\\u0000-\\u001f]/.test(segment))) return null;
 
   const candidate = path.resolve(rootPath, ...segments);
   return isPathInside(rootPath, candidate) ? candidate : null;
