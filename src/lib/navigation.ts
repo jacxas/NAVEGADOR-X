@@ -16,7 +16,8 @@ export type Tab =
   | 'marketplace'
   | 'admin'
   | 'runtime'
-  | 'favorites';
+  | 'favorites'
+  | 'settings';
 
 /** Motor de búsqueda que se usa cuando lo escrito no es una dirección. */
 export const SEARCH_ENGINE = 'https://www.google.com/search?q=';
@@ -77,6 +78,8 @@ export const INTERNAL_PAGE_ALIASES: Record<string, Tab> = {
   marketplace: 'marketplace',
   favoritos: 'favorites',
   favorites: 'favorites',
+  ajustes: 'settings',
+  settings: 'settings',
   admin: 'admin',
   runtime: 'runtime',
   kernel: 'runtime',

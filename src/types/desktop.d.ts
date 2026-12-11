@@ -121,6 +121,30 @@ export interface NavegadorXBridge {
   system: {
     metrics: () => Promise<NativeSystemMetrics>;
   };
+  localBridge: {
+    status: () => Promise<{
+      enabled: boolean;
+      denied?: boolean;
+      workspaces: Array<{ id: string; name: string }>;
+      activity?: Array<{ at: number; action: string; outcome: 'allowed' | 'denied' | 'cancelled' | 'error'; target?: string }>;
+    }>;
+    setEnabled: (enabled: boolean) => Promise<{ ok: boolean; enabled?: boolean; reason?: string }>;
+    selectWorkspace: () => Promise<{ ok: boolean; workspace?: { id: string; name: string }; reason?: string }>;
+    revokeWorkspace: (id: string) => Promise<{ ok: boolean; reason?: string }>;
+    listWorkspace: (id: string, relativePath?: string) => Promise<{
+      ok: boolean;
+      reason?: string;
+      workspace?: { id: string; name: string };
+      entries?: Array<{ name: string; kind: 'file' | 'directory' | 'blocked'; size: number | null }>;
+    }>;
+    readWorkspaceFile: (id: string, relativePath: string) => Promise<{
+      ok: boolean;
+      reason?: string;
+      path?: string;
+      size?: number;
+      content?: string;
+    }>;
+  };
   proxy: {
     ensure: (partition?: string) => Promise<{ ok: boolean; partition: string }>;
     status: (partition?: string) => Promise<NativeProxyStatus>;

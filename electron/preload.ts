@@ -74,6 +74,18 @@ const bridge = {
     metrics: () => ipcRenderer.invoke('system:metrics'),
   },
 
+  /** Puente local opt-in. Solo opera sobre carpetas elegidas explícitamente. */
+  localBridge: {
+    status: () => ipcRenderer.invoke('local-bridge:status'),
+    setEnabled: (enabled: boolean) => ipcRenderer.invoke('local-bridge:set-enabled', enabled),
+    selectWorkspace: () => ipcRenderer.invoke('local-bridge:select-workspace'),
+    revokeWorkspace: (id: string) => ipcRenderer.invoke('local-bridge:revoke-workspace', id),
+    listWorkspace: (id: string, relativePath?: string) =>
+      ipcRenderer.invoke('local-bridge:list-workspace', id, relativePath),
+    readWorkspaceFile: (id: string, relativePath: string) =>
+      ipcRenderer.invoke('local-bridge:read-workspace-file', id, relativePath),
+  },
+
   /** Red: configuración de proxy real, por sesión compartida o por pestaña. */
   proxy: {
     ensure: (partition?: string) => ipcRenderer.invoke('proxy:ensure', partition),
