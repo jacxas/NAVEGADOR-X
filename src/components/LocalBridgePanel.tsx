@@ -8,11 +8,13 @@ import { desktopBridge, isDesktopApp } from '@/src/lib/desktop';
 
 type Workspace = { id: string; name: string };
 type Entry = { name: string; kind: 'file' | 'directory' | 'blocked'; size: number | null };
+type Activity = { at: number; action: string; outcome: 'allowed' | 'denied' | 'cancelled' | 'error'; target?: string };
 
 export function LocalBridgePanel() {
   const desktop = isDesktopApp();
   const [enabled, setEnabled] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [relativePath, setRelativePath] = useState('');
@@ -26,6 +28,7 @@ export function LocalBridgePanel() {
     const status = await bridge.localBridge.status();
     setEnabled(status.enabled);
     setWorkspaces(status.workspaces || []);
+    setActivity(status.activity || []);
     if (!status.enabled) {
       setSelectedId('');
       setEntries([]);
@@ -173,6 +176,16 @@ export function LocalBridgePanel() {
             </div>)}
           </div>
         )}
+      </section>
+
+      <section className="card p-5 md:p-6 space-y-3">
+        <div className="flex items-center justify-between gap-3"><div><h3 className="text-sm font-bold text-gray-200">Registro de actividad</h3><p className="mt-1 text-[11px] text-gray-500">Últimas operaciones; solo metadatos, nunca contenido de archivos.</p></div><span className="font-mono text-[9px] text-gray-600">{activity.length} / 20</span></div>
+        {activity.length === 0 ? <p className="text-xs text-gray-600">Sin actividad registrada en esta sesión.</p> : <div className="space-y-1">
+          {activity.map((item, index) => <div key={`${item.at}-${index}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 py-2 text-[10px]">
+            <div className="min-w-0"><span className="font-mono text-gray-300">{item.action}</span>{item.target && <span className="ml-2 truncate text-gray-600">{item.target}</span>}</div>
+            <div className="flex shrink-0 items-center gap-2"><span className="text-gray-600">{new Date(item.at).toLocaleTimeString()}</span><span className={cn('uppercase tracking-wider', item.outcome === 'allowed' ? 'text-emerald-400' : item.outcome === 'denied' || item.outcome === 'error' ? 'text-red-400' : 'text-amber-400')}>{item.outcome}</span></div>
+          </div>)}
+        </div>}
       </section>
 
       {selectedId && <section className="card p-5 md:p-6 space-y-4">
