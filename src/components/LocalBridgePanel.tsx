@@ -53,6 +53,8 @@ export function LocalBridgePanel() {
       setSelectedId(id);
       setRelativePath(nextPath);
       setEntries(result.entries || []);
+      const status = await bridge.localBridge.status();
+      setActivity(status.activity || []);
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Error al consultar la carpeta.');
     } finally {
@@ -127,6 +129,8 @@ export function LocalBridgePanel() {
       const result = await bridge.localBridge.readWorkspaceFile(selectedId, target);
       if (!result.ok || typeof result.content !== 'string') throw new Error(result.reason || 'No se pudo leer el archivo.');
       setFilePreview({ path: result.path || target, content: result.content });
+      const status = await bridge.localBridge.status();
+      setActivity(status.activity || []);
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'No se pudo leer el archivo.');
     } finally {
