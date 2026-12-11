@@ -45,6 +45,7 @@ import { MarketplaceView } from './components/MarketplaceView';
 import { BrowserMaskedPage } from './components/BrowserMaskedPage';
 import { DesktopTitleBar } from './components/DesktopTitleBar';
 import { AdBlockerPanel } from './components/AdBlockerPanel';
+import { LocalBridgePanel } from './components/LocalBridgePanel';
 import { AdminPanel } from './components/AdminPanel';
 import { TranslationModal } from './components/TranslationModal';
 import { URLAutocomplete, HistoryItem } from './components/URLAutocomplete';
@@ -892,6 +893,7 @@ export default function App() {
     if (activeTab === 'marketplace') setUrl('navegador://mercado');
     if (activeTab === 'admin') setUrl('navegador://admin');
     if (activeTab === 'favorites') setUrl('navegador://favoritos');
+    if (activeTab === 'settings') setUrl('navegador://ajustes');
   }, [activeTab, isBrowsing, browsingUrl, runtimeUri]);
 
   const handleUrlSubmit = (e: React.FormEvent) => {
@@ -1207,19 +1209,20 @@ export default function App() {
           </button>
           <button
             type="button"
-            disabled
-            aria-disabled="true"
-            title="Ajustes: todavía no disponible"
-            className="flex w-full cursor-not-allowed items-center rounded-xl px-2 py-3 text-gray-600 opacity-60 transition-colors"
+            onClick={() => setActiveTab('settings')}
+            title="Ajustes y puente local"
+            aria-label="Ajustes y puente local"
+            aria-current={activeTab === 'settings' ? 'page' : undefined}
+            className={cn(
+              "flex w-full items-center rounded-xl px-2 py-3 transition-colors",
+              activeTab === 'settings' ? "bg-brand-cyan/10 text-brand-cyan" : "text-gray-500 hover:text-brand-cyan",
+            )}
           >
             <div className="flex h-8 w-8 items-center justify-center">
               <Settings size={18} />
             </div>
             {isSidebarExpanded && (
-              <span className="ml-3 text-left text-xs font-bold uppercase tracking-widest">
-                Ajustes
-                <span className="ml-2 font-mono text-[8px] normal-case tracking-normal text-gray-500">pronto</span>
-              </span>
+              <span className="ml-3 text-left text-xs font-bold uppercase tracking-widest">Ajustes</span>
             )}
           </button>
         </div>
@@ -1646,6 +1649,7 @@ export default function App() {
                 />
               )}
               {activeTab === 'admin' && <AdminPanel />}
+              {activeTab === 'settings' && <LocalBridgePanel />}
             </motion.div>
           </AnimatePresence>
 
