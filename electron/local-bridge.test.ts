@@ -32,6 +32,8 @@ describe('local bridge workspace policy', () => {
     expect(isAllowedWorkspaceTextFile('.env.production')).toBe(false);
     expect(isAllowedWorkspaceTextFile('api-token.txt')).toBe(false);
     expect(isAllowedWorkspaceTextFile('identity.pem')).toBe(false);
+    expect(isAllowedWorkspaceTextFile('serviceAccountKey.json')).toBe(false);
+    expect(isAllowedWorkspaceTextFile('api_key.json')).toBe(false);
     expect(isAllowedWorkspaceTextFile('image.png')).toBe(false);
   });
 
