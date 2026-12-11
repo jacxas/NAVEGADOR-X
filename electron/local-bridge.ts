@@ -41,7 +41,7 @@ export function resolveWorkspaceRelativePath(rootPath: string, relativePath: unk
 
 export function isSensitiveWorkspaceFilename(filename: string): boolean {
   const base = path.basename(filename).toLowerCase();
-  return SENSITIVE_NAME.test(base) || base === '.npmrc' || base === '.netrc' || base === 'credentials';
+  return base.startsWith('.env.') || base === '.env' || SENSITIVE_NAME.test(base) || base === '.npmrc' || base === '.netrc' || base === 'credentials';
 }
 
 export function isAllowedWorkspaceTextFile(filename: string): boolean {
