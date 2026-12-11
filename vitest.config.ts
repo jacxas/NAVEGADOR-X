@@ -28,6 +28,6 @@ export default defineConfig({
     // Windows: 5,5 s por test; en el CI de Linux pasan con 5 s).
     testTimeout: 30_000,
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts', 'scripts/**/*.test.mjs'],
+    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts', 'scripts/**/*.test.mjs', 'electron/**/*.test.ts'],
   },
 });
