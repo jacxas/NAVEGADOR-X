@@ -40,7 +40,8 @@ export function resolveWorkspaceRelativePath(rootPath: string, relativePath: unk
 }
 
 export function isSensitiveWorkspaceFilename(filename: string): boolean {
-  const base = path.basename(filename).toLowerCase();
+  // Preserve camelCase boundaries before lowercasing (e.g. serviceAccountKey.json).
+  const base = path.basename(filename).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
   return base.startsWith('.env.') || base === '.env' || SENSITIVE_NAME.test(base) || base === '.npmrc' || base === '.netrc' || base === 'credentials';
 }
 
