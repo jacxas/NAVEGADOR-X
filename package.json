@@ -6,6 +6,9 @@
   "description": "Navegador X â€” cliente de referencia de X Runtime OS. EdiciÃ³n web (SPA) y EdiciÃ³n de Escritorio (Electron) con motor de navegaciÃ³n real.",
   "author": "cryptojacxas-ship-it",
   "license": "MIT",
+  "engines": {
+    "node": ">=24.12.0"
+  },
   "homepage": "https://github.com/cryptojacxas-ship-it/NAVEGADOR-X",
   "repository": {
     "type": "git",
