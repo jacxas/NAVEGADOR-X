@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 const BLOCKED_SEGMENTS = new Set(['..']);
-const SENSITIVE_NAME = /(^|\.)(env|pem|key|p12|pfx|keystore|kdbx)$|(^|[-_.])(secret|credential|password|token|private)([-_.]|$)|id_(rsa|dsa|ecdsa|ed25519)/i;
+const SENSITIVE_NAME = /(^|[._-])(env|pem|key|p12|pfx|keystore|kdbx)([._-]|$)|(^|[-_.])(secret|credential|password|token|private)([-_.]|$)|id_(rsa|dsa|ecdsa|ed25519)/i;
 const TEXT_EXTENSIONS = new Set([
   '.txt', '.md', '.markdown', '.json', '.jsonc', '.ts', '.tsx', '.js', '.jsx',
   '.mjs', '.cjs', '.css', '.scss', '.html', '.htm', '.xml', '.yaml', '.yml',
@@ -28,11 +28,11 @@ export function isPathInside(rootPath: string, candidatePath: string): boolean {
 /** Accepts a workspace-relative path only; rejects traversal and absolute paths. */
 export function resolveWorkspaceRelativePath(rootPath: string, relativePath: unknown): string | null {
   if (typeof relativePath !== 'string' || !relativePath.trim() || relativePath.length > 1024) return null;
-  if (relativePath.includes('\0') || path.isAbsolute(relativePath) || /^[a-zA-Z]:/.test(relativePath) || relativePath.startsWith('\\\\')) {
+  if (relativePath.includes('\\0') || path.isAbsolute(relativePath) || /^[a-zA-Z]:/.test(relativePath) || relativePath.startsWith('\\\\\\\\')) {
     return null;
   }
 
-  const segments = relativePath.replace(/\\/g, '/').split('/');
+  const segments = relativePath.replace(/\\\\/g, '/').split('/');
   if (segments.some((segment) => !segment || BLOCKED_SEGMENTS.has(segment) || segment === '.' || segment.includes(':') || /[\\u0000-\\u001f]/.test(segment))) return null;
 
   const candidate = path.resolve(rootPath, ...segments);
