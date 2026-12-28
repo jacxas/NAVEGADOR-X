@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 const BLOCKED_SEGMENTS = new Set(['..']);
-const SENSITIVE_NAME = /(^|\.)(env|pem|key|p12|pfx|keystore|kdbx)$|(^|[-_.])(secret|credential|password|token|private)([-_.]|$)|id_(rsa|dsa|ecdsa|ed25519)/i;
+const SENSITIVE_NAME = /(^|[._-])(env|pem|key|p12|pfx|keystore|kdbx)([._-]|$)|(^|[-_.])(secret|credential|password|token|private)([-_.]|$)|id_(rsa|dsa|ecdsa|ed25519)/i;
 const TEXT_EXTENSIONS = new Set([
   '.txt', '.md', '.markdown', '.json', '.jsonc', '.ts', '.tsx', '.js', '.jsx',
   '.mjs', '.cjs', '.css', '.scss', '.html', '.htm', '.xml', '.yaml', '.yml',
