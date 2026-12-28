@@ -9,10 +9,10 @@
   "engines": {
     "node": ">=24.12.0"
   },
-  "homepage": "https://github.com/cryptojacxas-ship-it/NAVEGADOR-X",
+  "homepage": "https://github.com/jacxas/NAVEGADOR-X",
   "repository": {
     "type": "git",
-    "url": "https://github.com/cryptojacxas-ship-it/NAVEGADOR-X.git"
+    "url": "https://github.com/jacxas/NAVEGADOR-X.git"
   },
   "type": "module",
   "main": "electron-dist/main.cjs",
