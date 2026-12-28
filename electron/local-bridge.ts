@@ -28,11 +28,11 @@ export function isPathInside(rootPath: string, candidatePath: string): boolean {
 /** Accepts a workspace-relative path only; rejects traversal and absolute paths. */
 export function resolveWorkspaceRelativePath(rootPath: string, relativePath: unknown): string | null {
   if (typeof relativePath !== 'string' || !relativePath.trim() || relativePath.length > 1024) return null;
-  if (relativePath.includes('\\0') || path.isAbsolute(relativePath) || /^[a-zA-Z]:/.test(relativePath) || relativePath.startsWith('\\\\\\\\')) {
+  if (relativePath.includes('\0') || path.isAbsolute(relativePath) || /^[a-zA-Z]:/.test(relativePath) || relativePath.startsWith('\\\\')) {
     return null;
   }
 
-  const segments = relativePath.replace(/\\\\/g, '/').split('/');
+  const segments = relativePath.replace(/\\/g, '/').split('/');
   if (segments.some((segment) => !segment || BLOCKED_SEGMENTS.has(segment) || segment === '.' || segment.includes(':') || /[\\u0000-\\u001f]/.test(segment))) return null;
 
   const candidate = path.resolve(rootPath, ...segments);
