@@ -376,7 +376,8 @@ function recordLocalBridgeAudit(action: string, outcome: LocalBridgeAuditOutcome
 
 function isTrustedLocalBridgeSender(event: Electron.IpcMainInvokeEvent): boolean {
   if (!mainWindow || mainWindow.isDestroyed() || event.sender.id !== mainWindow.webContents.id) return false;
-  if (!event.senderFrame?.isMainFrame) return false;
+  const senderFrame = event.senderFrame;
+  if (!senderFrame || senderFrame !== event.sender.mainFrame || event.frameId !== 0) return false;
   try {
     const senderUrl = new URL(event.senderFrame.url);
     if (senderUrl.origin === APP_ORIGIN) return true;
